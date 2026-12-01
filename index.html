@@ -15,18 +15,18 @@
   var files=["embed.js", "data.js", "vfs.js", "core.js", "gfx.js", "lib.js", "audio.js", "scripts.js", "events.js", "mods.js", "boot.js"], W=[60,1,1,1,1,1,1,4,10,1,0], tot=W.reduce(function(a,b){return a+b;},0)+16, // last 16 = boot (atlases)
       done=0, shown=0, target=0, fill=document.getElementById('ldfill'), pct=document.getElementById('ldpct'), ld=document.getElementById('ld'), finished=false;
   function set(){ if(shown<target) shown+=Math.max(.25,(target-shown)*.08); if(shown>target) shown=target;
-    var v=Math.min(100,Math.round(shown)); fill.style.width=v+'%'; pct.textContent=v+'%'; if(finished&&shown>=100&&!stopping){ stopping=true; }
+    var v=Math.min(100,Math.round(shown)); fill.style.width=v+'%'; pct.textContent=v+'%'; if(finished&&shown>=100&&!stopping){ stopping=true; document.getElementById('ldtxt').textContent='Loading finished!'; }
     requestAnimationFrame(set); }
   requestAnimationFrame(set);
-  // spin: 360deg per .75s; after loading, ease to a stop at 0deg over 1.5s, then fade out
+  // spin: 360deg per .75s; after loading, ease to a stop at 0deg over .75s, then fade out
   var img=document.getElementById('ldimg'), ang=0, last=performance.now(), V=480, stopping=false, dec=null;
   (function spin(now){
     var dt=Math.min(.1,(now-last)/1000); last=now;
     if(!dec){
       ang+=V*dt;
-      if(stopping){ var r=(360-(ang%360))%360; if(r<=240){ dec={t0:now,a0:ang,D:360+r}; dec.p=V*1.5/dec.D; } }
+      if(stopping){ var r=(360-(ang%360))%360; if(r>=120&&r<=300){ dec={t0:now,a0:ang,D:r}; dec.p=V*.75/dec.D; } }
     } else {
-      var u=Math.min(1,(now-dec.t0)/1500); ang=dec.a0+dec.D*(1-Math.pow(1-u,dec.p));
+      var u=Math.min(1,(now-dec.t0)/750); ang=dec.a0+dec.D*(1-Math.pow(1-u,dec.p));
       if(u>=1){ ang=dec.a0+dec.D; img.style.transform='rotate(0deg)'; ld.classList.add('out'); setTimeout(function(){ ld.remove(); },450); return; }
     }
     img.style.transform='rotate('+(ang%360)+'deg)';
