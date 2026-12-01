@@ -77,22 +77,30 @@ $F.__verCol=function(){ return verHover?65535:16777215; };
 
 // ===== port addition: main-menu "Download" button -> pulls the repo zip from GitHub and saves it in-page =====
 $F.__portDownload=function(){
-  var name='I.RULE-webport-main.zip', busy=$F.__portDownload.busy;
-  if(busy) return; $F.__portDownload.busy=true;
+  var name='I.RULE-webport-main.zip';
+  if($F.__portDownload.busy) return; $F.__portDownload.busy=true;
   var urls=['https://codeload.github.com/spawndotenter/I.RULE-webport/zip/refs/heads/main',
             'https://api.github.com/repos/spawndotenter/I.RULE-webport/zipball/main'];
+  function clickLink(href,dl){
+    var a=document.createElement('a'); a.href=href; if(dl) a.download=name; a.rel='noopener';
+    a.style.display='none'; document.body.appendChild(a); a.click();
+    setTimeout(function(){ if(a.parentNode) a.parentNode.removeChild(a); },1000);
+  }
   function save(blob){
-    var u=URL.createObjectURL(blob), a=document.createElement('a');
-    a.href=u; a.download=name; document.body.appendChild(a); a.click(); document.body.removeChild(a);
-    setTimeout(function(){ URL.revokeObjectURL(u); },10000);
+    var u=URL.createObjectURL(blob); clickLink(u,true);
+    setTimeout(function(){ URL.revokeObjectURL(u); },30000);
   }
   (async function(){
     try{
       for(var i=0;i<urls.length;i++){
-        try{ var r=await fetch(urls[i]); if(!r.ok) continue; save(await r.blob()); return; }catch(e){ console.warn('download try failed',urls[i],e); }
+        try{ var r=await fetch(urls[i]); if(!r.ok) continue; save(await r.blob()); return; }
+        catch(e){ console.warn('download fetch failed',urls[i],e); }
       }
-      console.error('Download failed: could not fetch zip from GitHub');
-    } finally { $F.__portDownload.busy=false; }
+      // fetch blocked (CORS / opened from file://): fall back to a plain file download link.
+      // GitHub serves the archive as an attachment, so the page stays open.
+      console.warn('Falling back to direct download link');
+      clickLink('https://github.com/spawndotenter/I.RULE-webport/archive/refs/heads/main.zip',false);
+    } finally { setTimeout(function(){ $F.__portDownload.busy=false; },1500); }
   })();
 };
 
