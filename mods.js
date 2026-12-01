@@ -110,14 +110,19 @@ $F.__portDownload=function(){
   EV[oi]['Step_0']=function(){
     orig.call(this);
     var s=this;
-    if(s.pickup_type!==0||s.toBrazil||$G.is_mobile_val) return;
+    if((s.pickup_type!==0&&s.pickup_type!==1)||s.toBrazil||$G.is_mobile_val) return;
     if($G.trackpadFriendly===false||$G.trackpadFriendly===0) return;
     var l=s.bbox_left, r=s.bbox_right, t=s.bbox_top, b=s.bbox_bottom;
     var hw=(r-l), hh=(b-t);                       // 2x the hitbox: half-extent = full hitbox size
     var cx=(l+r)/2, cy=(t+b)/2, mx=$G.cursorx, my=$G.cursory;
     if(mx>=cx-hw&&mx<=cx+hw&&my>=cy-hh&&my<=cy+hh){
+      if(s.pickup_type===1){ var e=$F.instance_create.call(s,s.x,s.y,105); e.sprite_index=194; e.image_xscale=1.2; e.image_yscale=1.2; }
       $F.s_play.call(s,s.pickup_sound,0.8,1);
       s.toBrazil=true;
     }
   };
 })();
+
+// ===== port addition: fixed 16:9 game area (letterboxed) so layout/hitboxes never change with window shape =====
+$f.window_get_width=function(){ return 1280; };
+$f.window_get_height=function(){ return 720; };
