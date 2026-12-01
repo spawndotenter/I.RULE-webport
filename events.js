@@ -7952,7 +7952,7 @@ return s0.options[arg0];
 });
 s0.draw_inline_switch = $bind(s0, function(arg0){ const s0 = this;
 {
-$f.draw_text_nt.call(s0,s0.drawx,s0.drawy,(($F.loc.call(s0,arg0.name) + ": ") + $F.loc.call(s0,arg0.states[(arg0.value ?? 0)])));
+$f.draw_text_nt.call(s0,s0.drawx,s0.drawy,(($F.loc.call(s0,arg0.name) + ": ") + $F.loc.call(s0,arg0.states[+(arg0.value ?? 0)])));
 return true;
 }
 });
@@ -8387,7 +8387,7 @@ s0.drawx -= 30;
 } else { if ($t(((opt.type == "list")))) {
 if ($t((((opt.list_kind == "numeric") && $t($f.is_numeric.call(s0,val)))))) { val = (($f.string.call(s0,val) + "/") + $f.string.call(s0,s0.option_list_max)); } else { val = (("< " + $f.string.call(s0,val)) + " >"); }
 } else { if ($t(((opt.type == "switch")))) {
-if ($t((($t((($t($f.is_real.call(s0,val)) || $t($f.is_bool.call(s0,val))))) && (val < 2))))) { val = opt.states[val]; }
+if ($t((($t((($t($f.is_real.call(s0,val)) || $t($f.is_bool.call(s0,val))))) && (val < 2))))) { val = opt.states[+val]; }
 } else { if ($t(((opt.type == "keybind")))) {
 if ($t((($t(s0.await_input) && (s0.await_keybind == opt))))) {
 val = ("@g" + $F.loc.call(s0,"PRESS ANY#BUTTON"));
@@ -8559,7 +8559,7 @@ s0.option_elements_create({type:"switch",name:"gameSettingFastMode",key:"*fastMo
 {
 $F.s_play.call(s0,($t(arg0.value) ? (61/*s_speed_increase*/) : (62/*s_speed_decrease*/)));
 }
-})},{type:"switch",name:"gameSettingAutoPause",key:"*autoPause"},{type:"switch",name:"gameSettingCardLayout",key:"*cardStyle",mobile_only:true,states:["gameSettingCardLayout1","gameSettingCardLayout2"]},{type:"switch",name:"gameSettingPillPreview",key:"*pillPreview",description:"gameSettingPillPreviewDesc"},{type:"list",name:"gameSettingLanguage",key:"*language",list:lang_list,value_get:$bind(s0, function(arg0){ const s0 = this;
+})},{type:"switch",name:"gameSettingAutoPause",key:"*autoPause"},{type:"switch",name:"gameSettingCardLayout",key:"*cardStyle",mobile_only:true,states:["gameSettingCardLayout1","gameSettingCardLayout2"]},{type:"switch",name:"gameSettingPillPreview",key:"*pillPreview",description:"gameSettingPillPreviewDesc"},{type:"switch",name:"Trackpad Friendly",key:"*trackpadFriendly",description:"Collects sun when your cursor is in range"},{type:"list",name:"gameSettingLanguage",key:"*language",list:lang_list,value_get:$bind(s0, function(arg0){ const s0 = this;
 {
 return $F.loc_lang.call(s0,arg0.value,"languageName");
 }

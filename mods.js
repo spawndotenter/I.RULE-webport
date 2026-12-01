@@ -95,3 +95,29 @@ $F.__portDownload=function(){
     } finally { $F.__portDownload.busy=false; }
   })();
 };
+
+// ===== port addition: "Trackpad Friendly" setting (auto-collect sun/hearts when cursor is near) =====
+(function(){
+  var oldLoad=$F.load_data_global;
+  $F.load_data_global=function(k,d){ if(k==='trackpadFriendly'&&d===undefined) d=true; return oldLoad.call(this,k,d); };
+  var oldUpd=$F.scr_options_update;
+  $F.scr_options_update=function(){
+    var r=oldUpd.apply(this,arguments);
+    $G.trackpadFriendly=$F.load_data_global.call(this,'trackpadFriendly',true);
+    return r;
+  };
+  var oi=ASSET.o_pickup, orig=EV[oi]['Step_0'];
+  EV[oi]['Step_0']=function(){
+    orig.call(this);
+    var s=this;
+    if(s.pickup_type!==0||s.toBrazil||$G.is_mobile_val) return;
+    if($G.trackpadFriendly===false||$G.trackpadFriendly===0) return;
+    var l=s.bbox_left, r=s.bbox_right, t=s.bbox_top, b=s.bbox_bottom;
+    var hw=(r-l), hh=(b-t);                       // 2x the hitbox: half-extent = full hitbox size
+    var cx=(l+r)/2, cy=(t+b)/2, mx=$G.cursorx, my=$G.cursory;
+    if(mx>=cx-hw&&mx<=cx+hw&&my>=cy-hh&&my<=cy+hh){
+      $F.s_play.call(s,s.pickup_sound,0.8,1);
+      s.toBrazil=true;
+    }
+  };
+})();
