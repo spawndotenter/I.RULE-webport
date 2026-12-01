@@ -223,3 +223,23 @@ $F.__kbElements=function(){
     return orig.apply(this,arguments);
   };
 })();
+
+// ===== port addition: real browser fullscreen (Video > Fullscreen, and the F key) =====
+(function(){
+  var el=function(){ return document.documentElement; };
+  $f.window_set_fullscreen=function(on){
+    try{
+      if(on&&!document.fullscreenElement){
+        var ua=navigator.userActivation; 
+        if(ua&&!ua.isActive){ $F.save_data_global.call($G,'fullscreen',false); $G.fullscreen=false; return; } // boot-time restore: browsers need a click, so start windowed
+        var p=el().requestFullscreen&&el().requestFullscreen(); if(p&&p.catch) p.catch(function(){});
+      } else if(!on&&document.fullscreenElement){ var q=document.exitFullscreen(); if(q&&q.catch) q.catch(function(){}); }
+    }catch(e){}
+  };
+  $f.window_get_fullscreen=function(){ return !!document.fullscreenElement; };
+  document.addEventListener('fullscreenchange',function(){
+    var on=!!document.fullscreenElement;
+    try{ $F.save_data_global.call($G,'fullscreen',on); $G.fullscreen=on; }catch(e){}
+    var o=$oi(59); if(o&&o.options) o.options.forEach(function(cat){ (cat||[]).forEach(function(it){ if(it&&it.key==='fullscreen') it.value=on; }); });
+  });
+})();

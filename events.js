@@ -8551,7 +8551,7 @@ $F.s_play.call(s0,($t(arg0.value) ? (62/*s_speed_decrease*/) : (61/*s_speed_incr
 }
 })},{type:"back"});
 s0.option_category_begin((5));
-s0.option_elements_create({type:"switch",name:"gameSettingFlashingEffects",key:"*flashingEffects"},{type:"switch",name:"gameSettingFullscreen",key:"*fullscreen",desktop_only:true,description:"gameSettingDescriptionFullscreen"},{type:"back"});
+s0.option_elements_create({type:"switch",name:"gameSettingFlashingEffects",key:"*flashingEffects"},{type:"switch",name:"gameSettingFullscreen",key:"*fullscreen",desktop_only:true,description:"gameSettingDescriptionFullscreen"},{type:"switch",name:"Debug Mode",key:"*devMode",description:"Displays debugging info"},{type:"back"});
 s0.option_category_begin((6));
 var lang_list = [];
 for (var i = 0; (i < $f.ds_list_size.call(s0,$G.languages)); (i++)) { $f.array_push.call(s0,lang_list,$f.ds_list_find_value.call(s0,$G.languages,i)); }
@@ -8559,7 +8559,7 @@ s0.option_elements_create({type:"switch",name:"gameSettingFastMode",key:"*fastMo
 {
 $F.s_play.call(s0,($t(arg0.value) ? (61/*s_speed_increase*/) : (62/*s_speed_decrease*/)));
 }
-})},{type:"switch",name:"gameSettingAutoPause",key:"*autoPause"},{type:"switch",name:"gameSettingCardLayout",key:"*cardStyle",mobile_only:true,states:["gameSettingCardLayout1","gameSettingCardLayout2"]},{type:"switch",name:"gameSettingPillPreview",key:"*pillPreview",description:"gameSettingPillPreviewDesc"},{type:"switch",name:"Trackpad Friendly",key:"*trackpadFriendly",description:"Collects sun when your cursor is in range"},{type:"switch",name:"Dev Mode",key:"*devMode",description:"Displays debugging info"},{type:"list",name:"gameSettingLanguage",key:"*language",list:lang_list,value_get:$bind(s0, function(arg0){ const s0 = this;
+})},{type:"switch",name:"gameSettingAutoPause",key:"*autoPause"},{type:"switch",name:"gameSettingCardLayout",key:"*cardStyle",mobile_only:true,states:["gameSettingCardLayout1","gameSettingCardLayout2"]},{type:"switch",name:"gameSettingPillPreview",key:"*pillPreview",description:"gameSettingPillPreviewDesc"},{type:"switch",name:"Trackpad Friendly",key:"*trackpadFriendly",description:"Collects sun when your cursor is in range"},{type:"list",name:"gameSettingLanguage",key:"*language",list:lang_list,value_get:$bind(s0, function(arg0){ const s0 = this;
 {
 return $F.loc_lang.call(s0,arg0.value,"languageName");
 }
