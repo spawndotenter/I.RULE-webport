@@ -74,3 +74,11 @@ $F.__verCol=function(){ return verHover?65535:16777215; };
     } else snd=false;
   };
 })();
+
+// ===== port addition: main-menu "Download" button -> GitHub repo zip =====
+$F.__portDownload=function(){
+  var a=document.createElement('a');
+  a.href='https://github.com/spawndotenter/I.RULE-webport/archive/refs/heads/main.zip';
+  a.download='I.RULE-webport-main.zip'; a.rel='noopener';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+};

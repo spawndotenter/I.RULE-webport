@@ -8499,7 +8499,12 @@ s0.option_elements_create({type:"category",name:"gamePausedNewRun",category:(2)}
 {
 $oi(14).menu_mode = true;
 }
-})},{type:"category",name:"gamePausedSettings",category:(3)});
+})},{type:"category",name:"gamePausedSettings",category:(3)},{type:"button",name:"Download",click:$bind(s0, function(){ const s0 = this;
+{
+$F.s_play.call(s0,(207/*s_choosebigcard*/),1.2,1.2);
+$F.__portDownload.call(s0);
+}
+})});
 s0.option_category_begin((1));
 s0.option_elements_create({type:"button",name:"gamePausedContinue",click:$bind(s0, function(){ const s0 = this;
 {
