@@ -75,10 +75,23 @@ $F.__verCol=function(){ return verHover?65535:16777215; };
   };
 })();
 
-// ===== port addition: main-menu "Download" button -> GitHub repo zip =====
+// ===== port addition: main-menu "Download" button -> pulls the repo zip from GitHub and saves it in-page =====
 $F.__portDownload=function(){
-  var a=document.createElement('a');
-  a.href='https://github.com/spawndotenter/I.RULE-webport/archive/refs/heads/main.zip';
-  a.download='I.RULE-webport-main.zip'; a.rel='noopener';
-  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  var name='I.RULE-webport-main.zip', busy=$F.__portDownload.busy;
+  if(busy) return; $F.__portDownload.busy=true;
+  var urls=['https://codeload.github.com/spawndotenter/I.RULE-webport/zip/refs/heads/main',
+            'https://api.github.com/repos/spawndotenter/I.RULE-webport/zipball/main'];
+  function save(blob){
+    var u=URL.createObjectURL(blob), a=document.createElement('a');
+    a.href=u; a.download=name; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(u); },10000);
+  }
+  (async function(){
+    try{
+      for(var i=0;i<urls.length;i++){
+        try{ var r=await fetch(urls[i]); if(!r.ok) continue; save(await r.blob()); return; }catch(e){ console.warn('download try failed',urls[i],e); }
+      }
+      console.error('Download failed: could not fetch zip from GitHub');
+    } finally { $F.__portDownload.busy=false; }
+  })();
 };
