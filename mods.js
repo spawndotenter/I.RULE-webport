@@ -1,0 +1,56 @@
+// ===== port additions: "Ported by Spawndotenter" social button (3rd, above the X button) =====
+(function(){
+  var orig=$F.scr_draw_social_buttons, spawnHover=false;
+  $F.scr_draw_social_buttons=function(){
+    orig.call(this);
+    var s0=this, rh=$B.room_height;
+    var pressed=$G.is_mobile_val?$f.mouse_check_button_released.call(s0,1):$f.mouse_check_button_pressed.call(s0,1);
+    var over=$G.cursorx>0&&$G.cursorx<32&&$G.cursory>(rh-96)&&$G.cursory<(rh-64), frame=0;
+    if(over){
+      if(!spawnHover){ spawnHover=true; $F.s_play.call(s0,100,0.8,1); }
+      frame=1;
+      if(pressed&&$G.gameendtimer==0&&$G.gamestarttimer==0){ $F.s_play.call(s0,196,1,1); $f.url_open.call(s0,"https://discord.gg/f2pAnEb7Gm"); }
+      $F.text.call(s0,$B.room_width/2,rh-13,"Ported by Spawndotenter",8421504,1);
+    } else spawnHover=false;
+    $f.draw_sprite_ext.call(s0,ASSET.ui_spawn_button,frame,0,rh-96,1,1,0,16777215,1);
+  };
+})();
+
+// ===== port addition: "100% Completion" button on the File Select screen (menu_mode 8) =====
+function unlockAllForSlot(self, slot){
+  var sS='irule'+slot+'.dat', set=function(k){ $F.json_write.call(self,k,true); };
+  $F.json_open.call(self,sS);
+  for(var i=6;i<$G.ingameBabies;i++) set('unlockedbabydescription'+i);
+  for(var i=2;i<$G.ingameMonsters;i++) set('unlockedenemydescription'+i);
+  for(var i=0;i<$G.ingameItems1;i++) set('unlockeditem1description'+i);
+  for(var i=0;i<$G.ingameItems2;i++) set('unlockeditem2description'+i);
+  for(var i=0;i<$G.ingameActives;i++) set('unlockeditemActivedescription'+i);
+  var total=$G.ingameBabyUnlocks+$G.ingameItem1Unlocks+$G.ingameItem2Unlocks;
+  for(var u=0;u<total;u++){ var n=$F.checkAchievementNumber.call(self,u);
+    if(n<1000) set('unlockedbaby'+n); else if(n<10000) set('unlockedItem1_'+(n-1000)); else set('unlockedItem2_'+(n-10000)); }
+  set('hardmodeUnlocked'); set('challengesUnlocked');
+  for(var c=1;c<=$G.ingameChallenges;c++) set('challengeCompleted'+c);
+  $F.json_close.call(self);
+  $F.load_progress.call(self,slot);   // refresh in-memory unlocks + the % shown on the file cards
+}
+(function(){
+  var oi=ASSET.o_overgame, orig=EV[oi]['Draw_0'], hov=false, armed=0, doneT=0;
+  EV[oi]['Draw_0']=function(){
+    orig.call(this);
+    if(this.menu_mode!==8) { armed=0; hov=false; return; }
+    var s0=this, xx=$B.room_width/2, yy=272, slot=$G.fState;
+    var pressed=$G.is_mobile_val?$f.mouse_check_button_released.call(s0,1):$f.mouse_check_button_pressed.call(s0,1);
+    var over=$G.cursorx>xx-110&&$G.cursorx<xx+110&&$G.cursory>yy-10&&$G.cursory<yy+11, col=16777215, label="100% Completion";
+    if(armed>0){ armed--; label="Click again to confirm (File "+slot+")"; col=4235007; }
+    else if(doneT>0){ doneT--; label="File "+slot+" is now 100%!"; col=8454016; }
+    if(over){
+      if(!hov){ hov=true; $F.s_play.call(s0,ASSET.snd_blip,1,1); }
+      if(col===16777215) col=65535;
+      if(pressed&&$G.gameendtimer==0&&$G.gamestarttimer==0){
+        if(armed>0 && armed<170){ unlockAllForSlot(s0,slot); armed=0; doneT=150; $F.s_play.call(s0,ASSET.s_achievement,1,1); }
+        else if(doneT<=0){ armed=180; $F.s_play.call(s0,ASSET.s_scroll_up,1,1); }
+      }
+    } else hov=false;
+    $F.text.call(s0,xx,yy,label,col,1);
+  };
+})();
