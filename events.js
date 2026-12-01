@@ -3792,7 +3792,7 @@ if ($t((($t(s0.mouse_enter) && ($G.mouse_type == 0))))) { s0.offset = $f.lerp.ca
 if ($t(((!($t(s0.mouse_enter)))))) { s0.offset = $f.lerp.call(s0,s0.offset,0,0.2); }
 var pressOnCard = ($t($f.position_meeting.call(s0,mousex,mousey,s0)) && $t(press));
 if ($t((((!($t(pressOnCard))) && (!($t($G.consoleActive))))))) {
-pressOnCard = ((($t((($t($f.keyboard_check_pressed.call(s0,$f.ord.call(s0,"Q"))) && (s0.type == 1)))) || $t((($t($f.keyboard_check_pressed.call(s0,$f.ord.call(s0,"E"))) && (s0.card_slot == (-(1))))))) || $t((($t($f.keyboard_check_pressed.call(s0,$f.ord.call(s0,$f.string.call(s0,s0.card_slot)))) && (s0.card_slot > 0))))) || $t((((s0.type < 0) && $t((((($t((($t($f.keyboard_check_pressed.call(s0,$f.ord.call(s0,"Z"))) && (s0.pill_slot == 0)))) || $t((($t($f.keyboard_check_pressed.call(s0,$f.ord.call(s0,"X"))) && (s0.pill_slot == 1))))) || $t((($t($f.keyboard_check_pressed.call(s0,$f.ord.call(s0,"C"))) && (s0.pill_slot == 2))))) || $t((($t($f.keyboard_check_pressed.call(s0,$f.ord.call(s0,"V"))) && (s0.pill_slot == 3)))))))))));
+pressOnCard = ((($t((($t($F.__kbHit.call(s0,"shovel")) && (s0.type == 1)))) || $t((($t($F.__kbHit.call(s0,"active")) && (s0.card_slot == (-(1))))))) || $t((($t($F.__kbHit.call(s0,"slot"+s0.card_slot)) && (s0.card_slot > 0))))) || $t((((s0.type < 0) && $t((((($t((($t($f.keyboard_check_pressed.call(s0,$f.ord.call(s0,"Z"))) && (s0.pill_slot == 0)))) || $t((($t($f.keyboard_check_pressed.call(s0,$f.ord.call(s0,"X"))) && (s0.pill_slot == 1))))) || $t((($t($f.keyboard_check_pressed.call(s0,$f.ord.call(s0,"C"))) && (s0.pill_slot == 2))))) || $t((($t($f.keyboard_check_pressed.call(s0,$f.ord.call(s0,"V"))) && (s0.pill_slot == 3)))))))))));
 if ($t((pressOnCard))) { $G.mouse_type = 0; }
 }
 var level_end = ($t($f.instance_exists.call(s0,(104/*o_reward*/))) && $t($oi(104).toBrazil));
@@ -4310,7 +4310,7 @@ s0.camoffset_y = 0;
 });
 $EV("o_control","Draw","0",function(){ const s0 = this;
 {
-if ($t((((((!($t($G.consoleActive))) && (!($t($G.gameendtimer)))) && (!($t($f.instance_exists.call(s0,(5/*o_networking*/)))))) && $t(((($t(((($t($f.keyboard_check_pressed.call(s0,(27))) || $t($f.keyboard_check_pressed.call(s0,(8)))) || $t((((!($t(s0.paused))) && $t((($t((($t($f.os_is_paused.call(s0)) || (!($t($f.window_has_focus.call(s0))))))) && $t($G.autoPause)))))))))) && ($G.gameover == 0)) && (s0.startalpha == 0)))))))) {
+if ($t((((((!($t($G.consoleActive))) && (!($t($G.gameendtimer)))) && (!($t($f.instance_exists.call(s0,(5/*o_networking*/)))))) && $t(((($t(((($t($F.__kbHit.call(s0,"pause")) || $t(($F.__kbWait()?0:$f.keyboard_check_pressed.call(s0,(8))))) || $t((((!($t(s0.paused))) && $t((($t((($t($f.os_is_paused.call(s0)) || (!($t($f.window_has_focus.call(s0))))))) && $t($G.autoPause)))))))))) && ($G.gameover == 0)) && (s0.startalpha == 0)))))))) {
 if ($t((s0.paused))) {
 $F.scr_game_unpause.call(s0);
 $G.settings = false;
@@ -4619,7 +4619,7 @@ startype = 1;
 } else {
 s0.soundspeedbutton = 0;
 }
-if ($t((((!($t($G.consoleActive))) && $t($f.keyboard_check_pressed.call(s0,(32))))))) {
+if ($t((((!($t($G.consoleActive))) && $t($F.__kbHit.call(s0,"speedup")))))) {
 s0.winalpha = 1;
 if ($t((($G.gSpeed <= 1)))) {
 $G.gSpeed = 1.5;
@@ -4652,7 +4652,7 @@ startype = 1;
 } else {
 s0.soundslowbutton = 0;
 }
-if ($t(($f.keyboard_check_pressed.call(s0,$f.ord.call(s0,"S"))))) {
+if ($t(($F.__kbHit.call(s0,"slowdown")))) {
 s0.winalpha = 1;
 if ($t((($G.gSpeed >= 1)))) {
 $G.gSpeed = 0.5;
@@ -7922,7 +7922,7 @@ $F.print.call(s0,"Can't change category to",arg0,", ID number exceeded",$f.array
 return;
 }
 if ($t((((s0.category != arg0) && $t(arg1))))) { $f.ds_stack_push.call(s0,s0.category_stack,s0.category); }
-if ($t(((arg0 == (2))))) { $oi(14).show_logo = false; } else { if ($t(((s0.category == (2))))) { $oi(14).show_logo = true; } }
+if ($t((((arg0 == (2)) || (arg0 == (7)))))) { $oi(14).show_logo = false; } else { if ($t((((s0.category == (2)) || (s0.category == (7)))))) { $oi(14).show_logo = true; } }
 s0.category = arg0;
 var items = s0.options[arg0];
 s0.last_change = ($G.time + 2);
@@ -8390,7 +8390,7 @@ if ($t((((opt.list_kind == "numeric") && $t($f.is_numeric.call(s0,val)))))) { va
 if ($t((($t((($t($f.is_real.call(s0,val)) || $t($f.is_bool.call(s0,val))))) && (val < 2))))) { val = opt.states[+val]; }
 } else { if ($t(((opt.type == "keybind")))) {
 if ($t((($t(s0.await_input) && (s0.await_keybind == opt))))) {
-val = ("@g" + $F.loc.call(s0,"PRESS ANY#BUTTON"));
+val = ("@g" + "PRESS A KEY");
 if ($t((((($G.time % 30)) > 20)))) { val = ("@q" + val); }
 } else { if ($t(($F.is_gamepad.call(s0)))) {
 val = "";
@@ -8457,7 +8457,7 @@ $f.draw_set_halign.call(s0,(0));
 $f.draw_set_valign.call(s0,(0));
 if ($t(((!($t($f.mouse_check_button.call(s0,(1)))))))) { s0.wait = 0; }
 for (var i = 0; (i < $f.array_length.call(s0,s0.options)); (i++)) {
-if ($t(($f.keyboard_check_pressed.call(s0,$f.ord.call(s0,(i + 1)))))) { s0.category_set(i); }
+if ($t(($F.__kbNumOk.call(s0) && $f.keyboard_check_pressed.call(s0,$f.ord.call(s0,(i + 1)))))) { s0.category_set(i); }
 }
 s0.back_pressed = false;
 ;
@@ -8543,7 +8543,7 @@ return "gameMode3DescriptionLocked";
 }
 })},{type:"back"});
 s0.option_category_begin((3));
-s0.option_elements_create({type:"category",name:"menuCategoryAudio",category:(4)},{type:"category",name:"menuCategoryVideo",category:(5)},{type:"category",name:"menuCategoryGame",category:(6)},{type:"back"});
+s0.option_elements_create({type:"category",name:"Keybinds",category:(7),description:"Customize your keys"},{type:"category",name:"menuCategoryAudio",category:(4)},{type:"category",name:"menuCategoryVideo",category:(5)},{type:"category",name:"menuCategoryGame",category:(6)},{type:"back"});
 s0.option_category_begin((4));
 s0.option_elements_create({type:"slider",name:"gameSettingMusic",key:"*volumeMusic"},{type:"slider",name:"gameSettingSound",key:"*volumeSound"},{type:"switch",name:"gameSettingMusicSpeed",key:"*musicSpeed",states:["gameSettingMusicSpeed1","gameSettingMusicSpeed2"],click_post:$bind(s0, function(arg0){ const s0 = this;
 {
@@ -8568,6 +8568,8 @@ return $F.loc_lang.call(s0,arg0.value,"languageName");
 if ($t(((arg0.value == "ru")))) { $F.s_play.call(s0,(212/*s_lang_rus*/),1.2); } else { if ($t(((arg0.value == "en")))) { $F.s_play.call(s0,(11/*s_bbf_explosion*/)); } }
 }
 })},{type:"back"});
+s0.option_category_begin((7));
+s0.option_elements_create.apply(s0,$F.__kbElements.call(s0).concat([{type:"back"}]));
 s0.option_category_end();
 ;
 }

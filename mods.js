@@ -161,3 +161,65 @@ $f.window_get_height=function(){ return 720; };
     return r;
   };
 })();
+
+// ===== port addition: "Keybinds" settings category (above Audio) =====
+var KB_DEFS=[ // id, label, default key code, description
+ ["active","Active item",69,null],["shovel","Shovel",81,null],["speedup","Speed up",32,null],
+ ["slowdown","Slow down",83,"Slow down is gained from the Stopwatch"],["pause","Pause",27,null],
+ ["slot1","Slot 1",49,null],["slot2","Slot 2",50,null],["slot3","Slot 3",51,null],["slot4","Slot 4",52,null],
+ ["slot5","Slot 5",53,"Slot 5 is gained with the Schoolbag or Friendly Ball"],
+ ["slot6","Slot 6",54,"Slot 6 is gained when you have both Slot 5 items"]];
+var KB_CACHE={};
+function kbDef(id){ for(var i=0;i<KB_DEFS.length;i++) if(KB_DEFS[i][0]===id) return KB_DEFS[i]; return null; }
+$F.__kbGet=function(id){
+  if(id in KB_CACHE) return KB_CACHE[id];
+  var d=kbDef(id); if(!d) return -1;
+  var v=$F.load_data_global.call($G,'kb_'+id,d[2]); v=(typeof v==='number')?v:d[2];
+  return KB_CACHE[id]=v; };
+$F.__kbSet=function(id,v){ KB_CACHE[id]=v; $F.save_data_global.call($G,'kb_'+id,v); };
+$F.__kbWait=function(){ var o=$oi(59); return !!(o&&o.await_input); };
+$F.__kbHit=function(id){
+  if($F.__kbWait()) return false;
+  var c=$F.__kbGet(id); if(c<0) return false;
+  return c<=3?!!$f.mouse_check_button_pressed.call(this,c):!!$f.keyboard_check_pressed.call(this,c); };
+$F.__kbNumOk=function(){ return !(this.await_input||this.__kbFrame===frameNo); };
+function kbName(c){
+  if(c<0) return "(Click to set)";
+  var n=$F.scr_key_name.call($G,c); if(n!=="??") return n;
+  var m={8:"BACKSPACE",20:"CAPS",33:"PAGE UP",34:"PAGE DOWN",36:"HOME",45:"INSERT",91:"WIN",186:";",187:"=",188:",",189:"-",190:".",191:"/",219:"[",220:"\\",221:"]",222:"'",106:"NUM *",107:"NUM +",109:"NUM -",110:"NUM .",111:"NUM /"};
+  if(m[c]) return m[c];
+  if(c>=96&&c<=105) return "NUM "+(c-96);
+  return "KEY "+c; }
+$F.__kbElements=function(){
+  var out=[];
+  KB_DEFS.forEach(function(d){
+    var id=d[0];
+    out.push({type:"keybind",name:d[1],key:"kb_"+id,description:d[3]||"Click to set a bind. Press Esc to unbind",
+      value_get:function(){ return kbName($F.__kbGet(id)); }});
+  });
+  return out; };
+(function(){
+  var oi=ASSET.o_options, orig=EV[oi]['Other_10'];
+  EV[oi]['Other_10']=function(){
+    var s=this, ab=s.await_keybind;
+    if(!s.await_input) s.__kbStart=undefined;
+    else if(s.__kbStart===undefined) s.__kbStart=frameNo;
+    if(s.await_input&&ab&&typeof ab.key==='string'&&ab.key.indexOf('kb_')===0&&frameNo-s.__kbStart>=6){
+      var k=-1, lk=$B.keyboard_lastkey, mb=$B.mouse_lastbutton;
+      if(lk!==-1&&$f.keyboard_check_pressed.call(s,lk)) k=lk;
+      else if(mb!==-1&&$f.mouse_check_button_pressed.call(s,mb)) k=mb;
+      if(k!==-1){
+        var id=ab.key.slice(3), old=$F.__kbGet(id);
+        if(k===27) $F.__kbSet(id,-1);
+        else {
+          KB_DEFS.forEach(function(d){ if(d[0]!==id&&$F.__kbGet(d[0])===k) $F.__kbSet(d[0],old); }); // swap if already used
+          $F.__kbSet(id,k);
+        }
+        s.__kbFrame=frameNo; s.await_input=false; s.await_keybind=undefined; s.wait=true; s.__kbStart=undefined;
+        $F.s_play.call(s,196);
+        $B.keyboard_lastkey=-1; $B.mouse_lastbutton=-1;
+      }
+    }
+    return orig.apply(this,arguments);
+  };
+})();
