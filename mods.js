@@ -91,6 +91,7 @@ $F.__portDownload=function(){
   $F.scr_options_update=function(){
     var r=oldUpd.apply(this,arguments);
     $G.trackpadFriendly=$F.load_data_global.call(this,'trackpadFriendly',true);
+    $G.devMode=!!$F.load_data_global.call(this,'devMode',false);
     return r;
   };
   var oi=ASSET.o_pickup, orig=EV[oi]['Step_0'];
@@ -113,3 +114,50 @@ $F.__portDownload=function(){
 // ===== port addition: fixed 16:9 game area (letterboxed) so layout/hitboxes never change with window shape =====
 $f.window_get_width=function(){ return 1280; };
 $f.window_get_height=function(){ return 720; };
+
+
+// ===== port addition: "Dev Mode" setting (Game settings, off by default) =====
+// Shows an alive-enemy counter (bottom-left). Click the counter to list each alive enemy (id, name, position, hp).
+(function(){
+  var ctrl=ASSET.o_control, orig=EV[ctrl]['Draw_64'], show=false, SC=1.5;
+  function alive(){
+    var out=[]; for(var k=0;k<instances.length;k++){ var i=instances[k]; if(i&&!i._dead&&matchObj(i,81)) out.push(i); }
+    return out;
+  }
+  EV[ctrl]['Draw_64']=function(){
+    orig.call(this);
+    if(!$G.devMode){ show=false; return; }
+    var s=this, list=alive(), RW=$B.room_width, RH=$B.room_height, GW=$f.display_get_gui_width.call(s), GH=$f.display_get_gui_height.call(s), k=GW/RW;
+    var label='Enemies: '+list.length+(show?' [-]':' [+]');
+    var x=8, y=GH-30, tw=$f.string_width.call(s,label)*SC, lh=18;
+    if($f.mouse_check_button_pressed.call(s,1)){
+      var cx=$G.cursorx*k, cy=$G.cursory*k;
+      if(cx>=x-4&&cx<=x+tw+4&&cy>=y-4&&cy<=y+lh) show=!show;
+    }
+    $f.draw_set_halign.call(s,0);
+    $F.text.call(s,x,y,label,65535,1,SC);
+    if(show){
+      var max=Math.min(list.length,16), rows=max+(list.length>max?1:0), top=y-16-rows*lh;
+      for(var n=0;n<max;n++){
+        var e=list[n], name=(OBJ[e.object_index]&&OBJ[e.object_index].name)||('obj'+e.object_index);
+        var off=(e.x>RW||e.x<0||e.y>RH||e.y<0)?' OFFSCREEN':'';
+        $F.text.call(s,x,top+n*lh,'#'+(e.$id!==undefined?e.$id:e.id)+' '+name+' ('+(e.x|0)+','+(e.y|0)+') hp '+(e.hp|0)+(e.charmed===1?' charmed':'')+off,off?4227327:16777215,1,SC);
+      }
+      if(list.length>max) $F.text.call(s,x,top+max*lh,'+'+(list.length-max)+' more',8421504,1,SC);
+    }
+    $f.draw_set_halign.call(s,1);
+  };
+})();
+
+// ===== port fix: enemies freezing off-screen (win trophy never appears) =====
+// check_pushed decays `pushed` by *0.75 every step and never reaches exactly 0 (it bottoms out at ~1e-323).
+// GameMaker's `==` treats values within ~1e-5 as equal, so `pushed == 0` was true in the original; in JS it is false forever,
+// which froze o_squirt (and any enemy gated on pushed == 0) at the right edge of the screen. Snap tiny values to 0.
+(function(){
+  var orig=$F.check_pushed;
+  $F.check_pushed=function(){
+    var r=orig.apply(this,arguments);
+    if(this.pushed>0&&this.pushed<0.00001){ this.pushed=0; if(this.speed>0&&this.speed<0.0001) this.speed=0; }
+    return r;
+  };
+})();
