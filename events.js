@@ -8075,7 +8075,7 @@ if ($t((($G.gameendtimer > 0)))) { $F.draw_rectangle_plain.call(s0,0,0,$G.view_w
 }
 if ($t((($t(s0.version_visible) && (!($t(is_long_description))))))) {
 $f.draw_set_halign.call(s0,(2));
-$F.text.call(s0,($B.room_width - 8),($B.room_height - 15),$G.version,16777215,1);
+$F.text.call(s0,($B.room_width - 8),($B.room_height - 15),$G.version,$F.__verCol(),1);
 $f.draw_set_halign.call(s0,(1));
 }
 ;
@@ -8499,12 +8499,7 @@ s0.option_elements_create({type:"category",name:"gamePausedNewRun",category:(2)}
 {
 $oi(14).menu_mode = true;
 }
-})},{type:"category",name:"gamePausedSettings",category:(3)},{type:"button",name:"gamePausedQuit",click:$bind(s0, function(){ const s0 = this;
-{
-($G.gameendtimer++);
-$F.s_play.call(s0,(214/*s_gameend*/));
-}
-})});
+})},{type:"category",name:"gamePausedSettings",category:(3)});
 s0.option_category_begin((1));
 s0.option_elements_create({type:"button",name:"gamePausedContinue",click:$bind(s0, function(){ const s0 = this;
 {

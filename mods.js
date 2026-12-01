@@ -54,3 +54,23 @@ function unlockAllForSlot(self, slot){
     $F.text.call(s0,xx,yy,label,col,1);
   };
 })();
+
+// ===== port addition: version text (bottom right) links to the itch.io page =====
+var verHover=false;
+$F.__verCol=function(){ return verHover?65535:16777215; };
+(function(){
+  var orig=$F.scr_draw_social_buttons, snd=false;
+  $F.scr_draw_social_buttons=function(){
+    orig.call(this);
+    var s0=this, rw=$B.room_width, rh=$B.room_height;
+    if(s0.version_visible!==undefined&&!$t(s0.version_visible)){ verHover=false; snd=false; return; }
+    var w=$f.string_width.call(s0,$G.version), cx=$G.cursorx, cy=$G.cursory;
+    verHover=cx>=rw-8-w-4&&cx<=rw-4&&cy>=rh-26&&cy<=rh-4;
+    if(verHover){
+      if(!snd){ snd=true; $F.s_play.call(s0,100,0.8,1); }
+      var pressed=$G.is_mobile_val?$f.mouse_check_button_released.call(s0,1):$f.mouse_check_button_pressed.call(s0,1);
+      if(pressed&&$G.gameendtimer==0&&$G.gamestarttimer==0){ $F.s_play.call(s0,196,1,1); $f.url_open.call(s0,"https://doctorhummer.itch.io/irule"); }
+      $F.text.call(s0,rw/2,rh-13,"Itch.io page",8421504,1);
+    } else snd=false;
+  };
+})();

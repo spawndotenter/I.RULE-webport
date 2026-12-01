@@ -2690,7 +2690,7 @@ $F.text.call(s0,xx,yy,txt,16777215,1);
 }
 if ($t((($B.room != (0/*r_menu*/))))) { $f.draw_sprite_ext.call(s0,(20/*ui_pause_isaac*/),isaacFrame,($B.room_width / 2),56,1,1,0,s0.image_blend,1); }
 $f.draw_set_halign.call(s0,(2));
-$F.text.call(s0,($B.room_width - 8),($B.room_height - 15),$G.version,16777215,1);
+$F.text.call(s0,($B.room_width - 8),($B.room_height - 15),$G.version,$F.__verCol(),1);
 $f.draw_set_halign.call(s0,(1));
 }
 };
