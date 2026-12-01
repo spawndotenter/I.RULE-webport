@@ -13,9 +13,11 @@
 <script>
 (function(){
   var files=["embed.js", "data.js", "vfs.js", "core.js", "gfx.js", "lib.js", "audio.js", "scripts.js", "events.js", "mods.js", "boot.js"], W=[60,1,1,1,1,1,1,4,10,1,0], tot=W.reduce(function(a,b){return a+b;},0)+16, // last 16 = boot (atlases)
-      done=0, shown=0, target=0, fill=document.getElementById('ldfill'), pct=document.getElementById('ldpct'), ld=document.getElementById('ld'), finished=false;
+      done=0, shown=0, target=0, fill=document.getElementById('ldfill'), pct=document.getElementById('ldpct'), ld=document.getElementById('ld'), txt=document.getElementById('ldtxt'), finished=false;
   function set(){ if(shown<target) shown+=Math.max(.25,(target-shown)*.08); if(shown>target) shown=target;
-    var v=Math.min(100,Math.round(shown)); fill.style.width=v+'%'; pct.textContent=v+'%'; if(finished&&shown>=100&&!stopping){ stopping=true; document.getElementById('ldtxt').textContent='Loading finished!'; }
+    var v=Math.min(100,Math.round(shown)); if(!finished) v=Math.min(v,99); fill.style.width=v+'%'; pct.textContent=v+'%'; if(v>=100&&finished){ txt.textContent='Loading finished!'; }
+    if(finished&&shown>=100&&!stopping){ stopping=true; }
+    if(!document.body.contains(ld)) return;
     requestAnimationFrame(set); }
   requestAnimationFrame(set);
   // spin: 360deg per .75s; after loading, ease to a stop at 0deg over .75s, then fade out
@@ -37,9 +39,9 @@
     if(i>=files.length){ waitBoot(); return; }
     var base=done/tot*100, span=W[i]/tot*100;
     clearInterval(creep); var c=0; creep=setInterval(function(){ c+=(1-c)*.04; target=Math.max(target,base+span*c*.95); },100);
-    var s=document.createElement('script'); s.src=files[i];
+    var s=document.createElement('script'); s.src=files[i]+'?v=7';
     s.onload=function(){ clearInterval(creep); done+=W[i]; target=Math.max(target,done/tot*100); load(i+1); };
-    s.onerror=function(){ clearInterval(creep); document.getElementById('ldtxt').textContent='Failed to load '+files[i]; };
+    s.onerror=function(){ clearInterval(creep); if(files[i]==='embed.js'){ done+=W[i]; load(i+1); return; } document.getElementById('ldtxt').textContent='Failed to load '+files[i]; };
     document.body.appendChild(s);
   }
   function waitBoot(){ var base=done/tot*100, c=0, t=setInterval(function(){ c+=(1-c)*.08; target=Math.max(target,Math.min(99,base+16/tot*100*c)); if(window.__booted){ clearInterval(t); target=100; finished=true; } },100); }
