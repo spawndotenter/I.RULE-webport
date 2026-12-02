@@ -243,3 +243,67 @@ $F.__kbElements=function(){
     var o=$oi(59); if(o&&o.options) o.options.forEach(function(cat){ (cat||[]).forEach(function(it){ if(it&&it.key==='fullscreen') it.value=on; }); });
   });
 })();
+
+// ===== port addition: touch controls =====
+// Touch on the game = mouse (cursor jumps to the finger; press happens ~2 frames later so the game sees the new cursor position).
+// Portrait phones also get a row of big buttons under the game (#mp) that press the bound keys.
+(function(){
+  var cvs=document.getElementById('c'), mp=document.getElementById('mp'); if(!cvs) return;
+  var tid=null, downT=0, upTimer=null, downTimer=null;
+  function pos(t){ var r=cvs.getBoundingClientRect(); mouseRaw.x=Math.max(0,Math.min(1,(t.clientX-r.left)/r.width)); mouseRaw.y=Math.max(0,Math.min(1,(t.clientY-r.top)/r.height)); }
+  function press(){ mDown[1]=1; mPressed[1]=1; $B.mouse_lastbutton=1; downT=performance.now(); }
+  function release(){ mDown[1]=0; mReleased[1]=1; }
+  cvs.addEventListener('touchstart',function(e){ e.preventDefault(); if(tid!==null) return; var t=e.changedTouches[0]; tid=t.identifier; pos(t);
+    clearTimeout(upTimer); clearTimeout(downTimer); if(mDown[1]){ release(); } downTimer=setTimeout(press,40); },{passive:false});
+  cvs.addEventListener('touchmove',function(e){ e.preventDefault(); for(var i=0;i<e.changedTouches.length;i++) if(e.changedTouches[i].identifier===tid) pos(e.changedTouches[i]); },{passive:false});
+  function end(e){ for(var i=0;i<e.changedTouches.length;i++) if(e.changedTouches[i].identifier===tid){ e.preventDefault(); pos(e.changedTouches[i]); tid=null;
+    if(mDown[1]){ upTimer=setTimeout(release,Math.max(0,60-(performance.now()-downT))); }
+    else { clearTimeout(downTimer); downTimer=setTimeout(function(){ press(); upTimer=setTimeout(release,60); },40); } } }
+  cvs.addEventListener('touchend',end,{passive:false}); cvs.addEventListener('touchcancel',end,{passive:false});
+  if(!mp) return;
+  var touchUI=function(){ return window.matchMedia&&matchMedia('(pointer:coarse)').matches; };
+  // hide the in-game shovel/active cards and speed/slow/pause buttons on touch devices; the HTML buttons replace them
+  var oldDSE=$f.draw_sprite_ext;
+  $f.draw_sprite_ext=function(sp){ if((sp===29||sp===30||sp===31)&&touchUI()) return; return oldDSE.apply(this,arguments); };
+  var oc=ASSET.o_card, cardDraw=EV[oc]['Draw_0'];
+  EV[oc]['Draw_0']=function(){ if(touchUI()&&(this.type===1||this.card_slot===-1)) return; return cardDraw.apply(this,arguments); };
+  var BTN=[["shovel"],["active"],["speedup"],["slowdown"],["pause"],["slot1"],["slot2"],["slot3"],["slot4"],["slot5"],["slot6"]], els={}, cvx={};
+  function paint(id,layers,price){
+    var e=cvx[id], f0=SPR[layers[0][0]]; if(!f0) return;
+    var key=JSON.stringify(layers)+'|'+price; if(e.key===key) return; e.key=key;
+    var c=e.cv, x=e.x; if(c.width!==f0.w||c.height!==f0.h){ c.width=f0.w; c.height=f0.h; } x.clearRect(0,0,c.width,c.height);
+    layers.forEach(function(L){ var S=SPR[L[0]]; if(!S) return; var f=S.frames[((L[1]%S.frames.length)+S.frames.length)%S.frames.length]; x.drawImage(atlases[f[0]],f[1],f[2],f[3],f[4],f[5],f[6],f[3],f[4]); });
+    if(price>0){ x.font='bold 9px sans-serif'; x.textAlign='right'; x.fillStyle='#000'; x.fillText(price,c.width-2,c.height-3); x.fillStyle='#fff'; x.fillText(price,c.width-3,c.height-4); }
+  }
+  BTN.forEach(function(b){ var id=b[0], e=document.createElement('button'), cv=document.createElement('canvas'), bar=document.createElement('i'); bar.appendChild(document.createElement('b'));
+    e.appendChild(cv); e.appendChild(bar); if(id==='pause') e.className='w2'; els[id]=e; cvx[id]={cv:cv,x:cv.getContext('2d'),bar:bar}; cvx[id].x.imageSmoothingEnabled=false; mp.appendChild(e);
+    function tap(ev){ ev.preventDefault(); var o=$oi(15);
+      if(id==='pause'){ if(o.paused){ $F.scr_game_unpause.call(o); $G.settings=false; } else o.gonnapause=true; return; }
+      var c=$F.__kbGet(id); if(c>3) keysPressed.add(c); }
+    e.addEventListener('touchstart',tap,{passive:false}); e.addEventListener('mousedown',function(ev){ if(!('ontouchstart' in window)) tap(ev); }); });
+  setInterval(function(){
+    try{
+      if(!atlases.length) return;
+      var cards=instances.filter(function(i){ return !i._dead&&i.object_index===18; }), inRun=curRoom===1&&$oi(15).level_started, has={}, card={};
+      cards.forEach(function(c){ var k=c.type===1?'shovel':c.card_slot===-1?'active':c.card_slot>0?'slot'+c.card_slot:null; if(k){ has[k]=1; card[k]=c; } });
+      has.speedup=has.pause=inRun; has.slowdown=inRun&&$F.check_item.call($oi(15),0,21);
+      for(var k in els) els[k].classList.toggle('off',!has[k]);
+      if(has.speedup) paint('speedup',[[30,$G.gSpeed>1?2:0]],0);
+      if(has.slowdown) paint('slowdown',[[31,$G.gSpeed<1?2:0]],0);
+      if(has.pause) paint('pause',[[29,$oi(15).paused?1:0]],0);
+      var s=card.shovel; if(s) paint('shovel',[[s.sprite_index,s.image_index]],0);
+      var a=card.active; if(a){ paint('active',[[a.sprite_index,a.image_index]],0); var bar=cvx.active.bar; bar.style.display=a.charge_max>0?'block':'none'; if(a.charge_max>0) bar.firstChild.style.width=Math.min(100,100*a.charge/a.charge_max)+'%'; }
+      for(var n=1;n<=6;n++){ var c=card['slot'+n]; if(c) paint('slot'+n,(c.type>=2&&c.type<1000)?[[2,0],[4,c.type-1]]:[[c.sprite_index,c.image_index]],c.price); }
+    }catch(e){}
+  },150);
+})();
+
+// ===== Keybinds page: "Set to default" next to Back =====
+$F.__kbFixRow=function(){
+  var l=this.option_list, rst=l[l.length-1], back=l[l.length-2];
+  rst.click=function(){ KB_DEFS.forEach(function(d){ $F.__kbSet(d[0],d[2]); }); $F.s_play.call($G,201); };
+  rst.bottom=true; rst.samerow=true; rst.halign=1; rst.available=true;
+  var gap=20, bw=$f.string_width.call(this,$F.loc.call(this,back.name)), rw=$f.string_width.call(this,rst.name), tot=bw+gap+rw;
+  back.xoff=-tot/2+bw/2; rst.xoff=tot/2-rw/2;
+  back.width=bw+8; rst.width=rw+8; // keep click areas from overlapping
+};

@@ -4326,6 +4326,7 @@ s0.pausefade = $f.lerp.call(s0,s0.pausefade,0.75,0.4);
 }
 var txtAbove = $F.loc.call(s0,"gamePaused");
 if ($t(($G.settings))) { txtAbove = $F.loc.call(s0,"gamePausedSettings"); }
+if ($t(($oi(59).category == 7))) { txtAbove = ""; }
 $F.draw_rectangle_plain.call(s0,0,0,$B.room_width,$B.room_height,0,s0.pausefade);
 $F.text.call(s0,($B.room_width / 2),((($B.room_height / 2)) - 56),txtAbove,8421504,1);
 if ($t(((!($t($f.instance_exists.call(s0,(59/*o_options*/)))))))) {
@@ -4906,7 +4907,7 @@ return;
 $EV("o_control","Step","0",function(){ const s0 = this;
 {
 if ($t(((s0.press_angle > 0)))) { s0.press_angle -= 1; }
-if ($t(((s0.startalpha > 0)))) { s0.startalpha -= 0.025; }
+if ($t(((s0.startalpha > 0)))) { s0.startalpha -= 0.025; if (s0.startalpha < 0.000001) { s0.startalpha = 0; } }
 if ($t(((s0.winalpha > 0)))) { s0.winalpha -= 0.05; }
 if ($t((($G.shake > 0)))) {
 var shake = $f.min.call(s0,($G.shake * 2),5);
@@ -8217,7 +8218,7 @@ var _count = 0;
 for (var i = 0; (i < $f.array_length.call(s0,items)); (i++)) {
 var opt = items[i];
 if ($t((((opt == undefined) || $t((((opt != undefined) && (!($t(opt.visible)))))))))) { continue; }
-s0.drawy += $f.max.call(s0,opt.height,s0.draw_step_size);
+if (!opt.samerow) { s0.drawy += $f.max.call(s0,opt.height,s0.draw_step_size); }
 (_count++);
 }
 if ($t(((s0.item_count == (-(1)))))) { s0.item_count = _count; }
@@ -8237,6 +8238,8 @@ continue;
 $F.s_play_pitch.call(s0,(195/*s_scroll_up*/),(((1.3 - (((i / (((i + s0.item_count) + s0.category))) / 2)))) + $f.random.call(s0,0.01)));
 } }
 if ($t((opt.bottom))) { s0.drawy = $f.min.call(s0,(s0.drawy + 16),($G.view_height_val - 20)); }
+if (opt.xoff) { s0.drawx += opt.xoff; }
+if (opt.samerow) { s0.drawy = s0.__rowy; } else { s0.__rowy = s0.drawy; }
 $f.draw_set_halign.call(s0,opt.halign);
 $f.draw_set_valign.call(s0,opt.valign);
 var _w = (opt.width * 0.5);
@@ -8569,7 +8572,8 @@ if ($t(((arg0.value == "ru")))) { $F.s_play.call(s0,(212/*s_lang_rus*/),1.2); } 
 }
 })},{type:"back"});
 s0.option_category_begin((7));
-s0.option_elements_create.apply(s0,$F.__kbElements.call(s0).concat([{type:"back"}]));
+s0.option_elements_create.apply(s0,$F.__kbElements.call(s0).concat([{type:"back"},{type:"button",name:"Set to default"}]));
+$F.__kbFixRow.call(s0);
 s0.option_category_end();
 ;
 }
