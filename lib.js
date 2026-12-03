@@ -4,7 +4,11 @@ function gmStr(v){ if(typeof v==='number'){ if(Number.isInteger(v)) return Strin
   if(Array.isArray(v)) return '['+v.map(gmStr).join(',')+']'; if(v instanceof Inst) return 'ref instance '+v.$id; try{return JSON.stringify(v);}catch(e){return '[object]';} }
 var rngState=(Date.now()^0x5bd1e995)>>>0;
 function rnd(){ rngState=(rngState+0x6D2B79F5)>>>0; let t=rngState; t=Math.imul(t^(t>>>15),t|1); t^=t+Math.imul(t^(t>>>7),t|61); return ((t^(t>>>14))>>>0)/4294967296; }
-Object.assign($f,{abs:Math.abs,ceil:Math.ceil,floor:Math.floor,sin:Math.sin,cos:Math.cos,sqrt:Math.sqrt,sign:Math.sign,power:Math.pow,min:Math.min,max:Math.max,
+// GameMaker instance ids are numbers, so max()/min() work on them (e.g. max(instance_place(..),instance_place(..))). Here instances are objects, so compare by creation id.
+function gmPick(a,dir){ let hasObj=false; for(let k=0;k<a.length;k++){ const v=a[k]; if(v!==null&&typeof v==='object'){ hasObj=true; break; } }
+  if(!hasObj) return dir>0?Math.max.apply(null,a):Math.min.apply(null,a);
+  let best=a[0],bv=NaN; for(let k=0;k<a.length;k++){ const v=a[k], n=(v!==null&&typeof v==='object')?v.$id:v; if(bv!==bv||(dir>0?n>bv:n<bv)){ best=v; bv=n; } } return best; }
+Object.assign($f,{abs:Math.abs,ceil:Math.ceil,floor:Math.floor,sin:Math.sin,cos:Math.cos,sqrt:Math.sqrt,sign:Math.sign,power:Math.pow,min:function(){ return gmPick(arguments,-1); },max:function(){ return gmPick(arguments,1); },
  round:function(x){ const r=Math.round(x); return Math.abs(x%1)===0.5?2*Math.round(x/2):r; },
  lerp:(a,b,t)=>a+(b-a)*t, clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),
  random:n=>rnd()*n, random_range:(a,b)=>a+rnd()*(b-a), irandom:n=>Math.floor(rnd()*(n+1)), irandom_range:(a,b)=>a+Math.floor(rnd()*(b-a+1)),
