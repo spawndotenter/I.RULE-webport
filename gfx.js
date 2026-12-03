@@ -19,10 +19,11 @@ function drawSprite(spr,sub,x,y,xs,ys,rot,col,alpha){
   if(w<=0||h<=0) return;
   const fog=D.fog; if(fog!==null){ img=variant(img,sx,sy,w,h,fog,true,'f'+spr+'|'+fi+'|'+fog); sx=0;sy=0; }
   else if(col!==16777215){ img=variant(img,sx,sy,w,h,col,false,'t'+spr+'|'+fi+'|'+col); sx=0;sy=0; }
-  ctx.globalAlpha=Math.max(0,Math.min(1,alpha)); ctx.globalCompositeOperation=blendOp(); ctx.filter=D.filter;
-  if(rot===0&&xs===1&&ys===1){ ctx.drawImage(img,sx,sy,w,h,Math.round(x-S.ox+f[5]),Math.round(y-S.oy+f[6]),w,h); }
-  else { ctx.save(); ctx.translate(x,y); if(rot) ctx.rotate(-rot*RAD); ctx.scale(xs,ys); ctx.drawImage(img,sx,sy,w,h,f[5]-S.ox,f[6]-S.oy,w,h); ctx.restore(); }
-  ctx.globalAlpha=1; ctx.globalCompositeOperation='source-over'; ctx.filter='none'; }
+  const ga=alpha<0?0:alpha>1?1:alpha, bo=D.blend===1?'lighter':'source-over', fl=D.filter, c=ctx;
+  if(c.globalAlpha!==ga) c.globalAlpha=ga; if(c.globalCompositeOperation!==bo) c.globalCompositeOperation=bo; if(c.filter!==fl) c.filter=fl;
+  if(rot===0&&xs===1&&ys===1){ c.drawImage(img,sx,sy,w,h,Math.round(x-S.ox+f[5]),Math.round(y-S.oy+f[6]),w,h); }
+  else { c.save(); c.translate(x,y); if(rot) c.rotate(-rot*RAD); c.scale(xs,ys); c.drawImage(img,sx,sy,w,h,f[5]-S.ox,f[6]-S.oy,w,h); c.restore(); }
+  if(ga!==1) c.globalAlpha=1; if(bo!=='source-over') c.globalCompositeOperation='source-over'; if(fl!=='none') c.filter='none'; }
 $f.draw_sprite=function(s,i,x,y){ drawSprite(s,i,x,y,1,1,0,16777215,D.alpha); };
 $f.draw_sprite_ext=function(s,i,x,y,xs,ys,r,c,a){ drawSprite(s,i,x,y,xs,ys,r,c,a); };
 $f.draw_self=function(){ drawSprite(this.sprite_index,this.image_index,this.x,this.y,this.image_xscale,this.image_yscale,this.image_angle,this.image_blend,this.image_alpha); };

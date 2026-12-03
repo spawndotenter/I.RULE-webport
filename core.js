@@ -11,11 +11,14 @@ function $EV(name,evt,sub,fn){ const oi=ASSET[name]; if(oi===undefined) return; 
   (EV[oi]||(EV[oi]={}))[key]=fn; }
 function $t(v){ return typeof v==='boolean'?v:typeof v==='number'?v>=0.5:(v!==undefined&&v!==null&&v!==''&&v!==false); }
 var COLL=[];
-function findEv(oi,key){ const ck=oi+'|'+key; let r=evCache.get(ck); if(r!==undefined) return r; r=null; let o=oi;
-  while(o>=0){ const e=EV[o]&&EV[o][key]; if(e){r=e;break;} o=OBJ[o].parent; } evCache.set(ck,r); return r; }
+var evCache2=[];
+function findEv(oi,key){ let m=evCache2[oi]; if(m===undefined) m=evCache2[oi]=Object.create(null); let r=m[key]; if(r!==undefined) return r; r=null; let o=oi;
+  while(o>=0){ const e=EV[o]&&EV[o][key]; if(e){r=e;break;} o=OBJ[o].parent; } m[key]=r; return r; }
 function $inh(self,objName,evkey){ let o=OBJ[ASSET[objName]].parent;
   while(o>=0){ const e=EV[o]&&EV[o][evkey]; if(e) return e.call(self); o=OBJ[o].parent; } }
-function isAnc(a,b){ while(a>=0){ if(a===b) return true; a=OBJ[a].parent; } return false; }
+var ANC=null;
+function buildAnc(){ const n=OBJ.length; ANC=new Uint8Array(n*n); for(let a=0;a<n;a++){ let o=a; while(o>=0&&o<n){ ANC[a*n+o]=1; o=OBJ[o].parent; } } }
+function isAnc(a,b){ if(a<0||b<0) return false; if(ANC===null) buildAnc(); const n=OBJ.length; return a<n&&b<n&&ANC[a*n+b]===1; }
 
 // ---- instances
 var instances=[], inactive=[], nextId=100000, pendingRoom=-1, curRoom=-1, gameStarted=false, frameNo=0;
@@ -48,20 +51,30 @@ function bboxOf(i,x,y){ x=x===undefined?i.x:x; y=y===undefined?i.y:y;
 function fire(i,key){ const e=findEv(i.object_index,key); if(e) e.call(i); }
 function createInst(oi,x,y,depth){ const i=new Inst(oi); i.x=x;i.y=y;i.xprevious=x;i.yprevious=y;i.xstart=x;i.ystart=y;
   if(depth!==undefined&&depth!==null) i.depth=depth; instances.push(i); fire(i,'Create_0'); return i; }
-function destroyInst(i){ if(i._dead) return; i._dead=true; fire(i,'Destroy_0'); fire(i,'CleanUp_0'); }
+var deadVer=0;
+function destroyInst(i){ if(i._dead) return; i._dead=true; deadVer++; fire(i,'Destroy_0'); fire(i,'CleanUp_0'); }
 function matchObj(i,t){ if(i._dead) return false; if(t===-3) return true; if(typeof t==='number'){ return i.object_index===t||isAnc(i.object_index,t); } return i===t; }
 function allInst(){ return instances; }
 function sweep(){ let dirty=false; for(const i of instances) if(i._dead){dirty=true;break;}
   if(dirty) instances=instances.filter(i=>!i._dead); }
+var mlCache=new Map();
+function matchList(t){ const c=mlCache.get(t);
+  if(c!==undefined&&c.arr===instances&&c.len===instances.length&&c.dv===deadVer) return c.list;
+  const r=[]; for(let k=0;k<instances.length;k++){ const i=instances[k]; if(matchObj(i,t)) r.push(i); }
+  mlCache.set(t,{arr:instances,len:instances.length,dv:deadVer,list:r}); return r; }
 function $with(self,t){ if(t===-1||t===undefined) return [self]; if(t===-2) return [$X.other].filter(Boolean);
-  if(t===-4) return []; if(typeof t==='number'){ const r=[]; for(const i of instances) if(matchObj(i,t)) r.push(i); return r; }
+  if(t===-4) return []; if(typeof t==='number') return matchList(t).slice();
   return t&&!t._dead?[t]:[]; }
-function $oi(n){ for(const i of instances) if(!i._dead&&matchObj(i,n)) return i; return {}; }
+var oiCache=new Map();
+function $oi(n){ const c=oiCache.get(n);
+  if(c!==undefined&&c.arr===instances){ if(c.inst!==null){ if(!c.inst._dead) return c.inst; } else if(c.len===instances.length) return {}; }
+  let f=null; for(const i of instances) if(!i._dead&&matchObj(i,n)){ f=i; break; }
+  oiCache.set(n,{arr:instances,inst:f,len:instances.length}); return f===null?{}:f; }
 
 // ---- rooms
 function startRoom(ri){
   if(gameStarted){ for(const i of instances.slice()) fire(i,'Other_5'); }
-  const keep=[]; for(const i of instances){ if(i.persistent) keep.push(i); else { i._dead=true; fire(i,'CleanUp_0'); } }
+  const keep=[]; for(const i of instances){ if(i.persistent) keep.push(i); else { i._dead=true; deadVer++; fire(i,'CleanUp_0'); } }
   instances=keep; inactive=inactive.filter(i=>i.persistent);
   curRoom=ri; $B.room=ri; const R=ROOMS[ri]; $B.room_width=R.w; $B.room_height=R.h;
   const made=[]; for(const d of R.inst){ made.push(createInst(d.obj,d.x,d.y)); }
@@ -76,26 +89,35 @@ $f.room_set_height=function(r,h){ if(ROOMS[r]) ROOMS[r].h=h; };
 
 // ---- step
 function activeList(){ return instances; }
+var collListCache=[];
+function collList(oi){ let l=collListCache[oi]; if(l!==undefined) return l; l=[]; let o=oi; while(o>=0){ if(COLL[o]) for(const t of COLL[o]) l.push(t); o=OBJ[o].parent; } return collListCache[oi]=l; }
 function stepAll(){
+  // one snapshot per frame phase is what the original did via slice(); keep semantics but only copy when needed
   const L=()=>instances.slice();
+  let snap=L();
   // animation advance happens at frame start so image_index values assigned in Step are the ones drawn (GM semantics)
-  for(const i of L()) if(!i._dead){ const s=SPR[i.sprite_index]; if(s){ const n=s.frames.length;
+  for(const i of snap) if(!i._dead){ const s=SPR[i.sprite_index]; if(s){ const n=s.frames.length;
     const sp=(s.stype===0?s.speed/60:s.speed)*i.image_speed; i.image_index+=sp;
     if(n>0&&i.image_index>=n){ const was=i.image_index; i.image_index-=n*Math.floor(i.image_index/n); if(i.image_index!==was) fire(i,'Other_7'); } } }
-  for(const i of L()) if(!i._dead){ i.xprevious=i.x; i.yprevious=i.y; fire(i,'Step_1'); }
-  for(const i of L()) if(!i._dead){ const a=i.alarm; for(let k=0;k<12;k++){ if(a[k]>0){ a[k]--; if(a[k]===0){ a[k]=-1; fire(i,'Alarm_'+k); if(i._dead)break; } } } }
+  snap=L();
+  for(const i of snap) if(!i._dead){ i.xprevious=i.x; i.yprevious=i.y; fire(i,'Step_1'); }
+  snap=L();
+  for(const i of snap) if(!i._dead){ const a=i.alarm; for(let k=0;k<12;k++){ if(a[k]>0){ a[k]--; if(a[k]===0){ a[k]=-1; fire(i,'Alarm_'+k); if(i._dead)break; } } } }
   inputEvents();
-  for(const i of L()) if(!i._dead) fire(i,'Step_0');
-  for(const i of L()) if(!i._dead){
+  snap=L();
+  for(const i of snap) if(!i._dead) fire(i,'Step_0');
+  snap=L();
+  for(const i of snap) if(!i._dead){
     if(i.gravity){ i._hs+=Math.cos(i.gravity_direction*RAD)*i.gravity; i._vs-=Math.sin(i.gravity_direction*RAD)*i.gravity; i._sp=Math.hypot(i._hs,i._vs); if(i._sp>0)i._dir=(Math.atan2(-i._vs,i._hs)/RAD+360)%360; }
     if(i.friction&&i._sp){ const ns=Math.max(0,i._sp-i.friction); i.speed=ns; }
     i.x+=i._hs; i.y+=i._vs; }
-  for(const i of L()){ if(i._dead) continue; const cl=COLL[i.object_index]; let o=i.object_index;
-    const list=[]; while(o>=0){ if(COLL[o]) list.push(...COLL[o]); o=OBJ[o].parent; }
-    if(!list.length) continue; const bi=bboxOf(i);
-    for(const t of list){ for(const j of instances){ if(j._dead||j===i||!matchObj(j,t)) continue; const bj=bboxOf(j);
+  snap=L();
+  for(const i of snap){ if(i._dead) continue; const list=collList(i.object_index);
+    if(list.length===0) continue; let bi=null;
+    for(const t of list){ for(const j of instances){ if(j._dead||j===i||!matchObj(j,t)) continue; if(bi===null) bi=bboxOf(i); const bj=bboxOf(j);
       if(bi.l<=bj.r&&bi.r>=bj.l&&bi.t<=bj.b&&bi.b>=bj.t){ const po=$X.other; $X.other=j; fire(i,'Collision_'+t); $X.other=po; if(i._dead)break; } } } }
-  for(const i of L()) if(!i._dead) fire(i,'Step_2');
+  snap=L();
+  for(const i of snap) if(!i._dead) fire(i,'Step_2');
   sweep();
 }
 // ---- main loop

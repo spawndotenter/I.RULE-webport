@@ -50,11 +50,17 @@ Object.assign($f,{json_parse:s=>JSON.parse(s), json_stringify:(o,p)=>JSON.string
  variable_instance_get_names:i=>Object.keys(i).filter(k=>k[0]!=='_'&&k[0]!=='$'), variable_global_get:k=>$G[k], variable_global_set:(k,v)=>{ $G[k]=v; } });
 function hasMask(j){ const si=j.mask_index>=0?j.mask_index:j.sprite_index; return !!SPR[si]; }
 function ovl(a,b){ return a.l<=b.r&&a.r>=b.l&&a.t<=b.b&&a.b>=b.t; }
-function firstHit(self,bb,t,notme){ for(const j of instances){ if(j._dead||(notme&&j===self)||!matchObj(j,t)||!hasMask(j)) continue; if(ovl(bb,bboxOf(j))) return j; } return null; }
+function firstHit(self,bb,t,notme){ const L=typeof t==='number'?matchList(t):instances, bl=bb.l,br=bb.r,bt=bb.t,bbm=bb.b;
+  for(let k=0;k<L.length;k++){ const j=L[k]; if(j._dead||(notme&&j===self)||(L===instances&&!matchObj(j,t))) continue;
+    const si=j.mask_index>=0?j.mask_index:j.sprite_index, S=SPR[si]; if(!S) continue;
+    const x=j.x,y=j.y,xs=j.image_xscale,ys=j.image_yscale;
+    let l=x+(S.bl-S.ox)*xs, r=x+(S.br+1-S.ox)*xs, t2=y+(S.bt-S.oy)*ys, b=y+(S.bb+1-S.oy)*ys;
+    if(l>r){const q=l;l=r;r=q;} if(t2>b){const q=t2;t2=b;b=q;} r-=1e-6; b-=1e-6;
+    if(bl<=r&&br>=l&&bt<=b&&bbm>=t2) return j; } return null; }
 Object.assign($f,{
- instance_exists:t=>t!==undefined&&t!==-4&&instances.some(i=>matchObj(i,t)), instance_number:t=>instances.reduce((n,i)=>n+(matchObj(i,t)?1:0),0),
- instance_find:(t,n)=>{ let k=0; for(const i of instances) if(matchObj(i,t)){ if(k===n) return i; k++; } return -4; },
- instance_nearest:(x,y,t)=>{ let b=-4,bd=1e18; for(const i of instances) if(matchObj(i,t)){ const d=Math.hypot(i.x-x,i.y-y); if(d<bd){bd=d;b=i;} } return b; },
+ instance_exists:t=>{ if(t===undefined||t===-4) return false; for(let k=0;k<instances.length;k++) if(matchObj(instances[k],t)) return true; return false; }, instance_number:t=>typeof t==='number'?matchList(t).length:instances.reduce((n,i)=>n+(matchObj(i,t)?1:0),0),
+ instance_find:(t,n)=>{ if(typeof t==='number'){ const l=matchList(t); return n>=0&&n<l.length?l[n]:-4; } let k=0; for(const i of instances) if(matchObj(i,t)){ if(k===n) return i; k++; } return -4; },
+ instance_nearest:(x,y,t)=>{ let b=-4,bd=1e36; for(let k=0;k<instances.length;k++){ const i=instances[k]; if(matchObj(i,t)){ const dx=i.x-x,dy=i.y-y,d=dx*dx+dy*dy; if(d<bd){bd=d;b=i;} } } return b; },
  instance_destroy:function(t){ if(t===undefined||t===-1) destroyInst(this); else if(typeof t==='number'){ for(const i of instances.slice()) if(matchObj(i,t)) destroyInst(i); } else destroyInst(t); },
  instance_create_depth:(x,y,d,obj,vars)=>{ const i=new Inst(obj); i.x=x;i.y=y;i.xprevious=x;i.yprevious=y;i.xstart=x;i.ystart=y;i.depth=d; if(vars&&typeof vars==='object') Object.assign(i,vars); instances.push(i); fire(i,'Create_0'); return i; },
  instance_copy:function(perform){ const i=Object.create(Inst.prototype); Object.assign(i,this); i.alarm=this.alarm.slice(); i.id=i; i.$id=nextId++; instances.push(i); if(perform) fire(i,'Create_0'); return i; },
@@ -67,7 +73,18 @@ Object.assign($f,{
  collision_rectangle:function(x1,y1,x2,y2,t,p,nm){ return firstHit(this,{l:Math.min(x1,x2),r:Math.max(x1,x2),t:Math.min(y1,y2),b:Math.max(y1,y2)},t,nm)||-4; },
  collision_rectangle_list:function(x1,y1,x2,y2,t,p,nm,list){ const bb={l:Math.min(x1,x2),r:Math.max(x1,x2),t:Math.min(y1,y2),b:Math.max(y1,y2)}; let n=0;
    for(const j of instances){ if(j._dead||(nm&&j===this)||!matchObj(j,t)||!hasMask(j)) continue; if(ovl(bb,bboxOf(j))){ list.a.push(j); n++; } } return n; },
- collision_line:function(x1,y1,x2,y2,t,p,nm){ const n=Math.max(1,Math.ceil(Math.hypot(x2-x1,y2-y1)/2)); for(let k=0;k<=n;k++){ const x=x1+(x2-x1)*k/n,y=y1+(y2-y1)*k/n; const h=firstHit(this,{l:x,r:x,t:y,b:y},t,nm); if(h) return h; } return -4; },
+ collision_line:function(x1,y1,x2,y2,t,p,nm){ const n=Math.max(1,Math.ceil(Math.hypot(x2-x1,y2-y1)/2)), dx=x2-x1, dy=y2-y1;
+   // Same result as testing a point every ~2px against every instance, but each candidate is tested once (slab test) instead of once per sample point.
+   const minX=Math.min(x1,x2),maxX=Math.max(x1,x2),minY=Math.min(y1,y2),maxY=Math.max(y1,y2); let best=null,bestK=Infinity;
+   for(const j of instances){ if(j._dead||(nm&&j===this)||!matchObj(j,t)||!hasMask(j)) continue; const b=bboxOf(j);
+     if(maxX<b.l||minX>b.r||maxY<b.t||minY>b.b) continue;
+     let ul=0,uh=1;
+     if(dx===0){ if(x1<b.l||x1>b.r) continue; } else { const a=(b.l-x1)/dx, c=(b.r-x1)/dx; ul=Math.max(ul,Math.min(a,c)); uh=Math.min(uh,Math.max(a,c)); }
+     if(dy===0){ if(y1<b.t||y1>b.b) continue; } else { const a=(b.t-y1)/dy, c=(b.b-y1)/dy; ul=Math.max(ul,Math.min(a,c)); uh=Math.min(uh,Math.max(a,c)); }
+     if(ul>uh+1e-9) continue;
+     const kmax=Math.min(n,Math.ceil(uh*n)+1);
+     for(let k=Math.max(0,Math.floor(ul*n)-1);k<=kmax&&k<bestK;k++){ const x=x1+dx*k/n,y=y1+dy*k/n; if(x>=b.l&&x<=b.r&&y>=b.t&&y<=b.b){ best=j; bestK=k; break; } } }
+   return best||-4; },
  distance_to_point:function(x,y){ const b=bboxOf(this); return Math.hypot(Math.max(b.l-x,0,x-b.r),Math.max(b.t-y,0,y-b.b)); },
  distance_to_object:function(t){ let best=1e5; const a=bboxOf(this); for(const j of instances){ if(j===this||!matchObj(j,t)) continue; const b=bboxOf(j); best=Math.min(best,Math.hypot(Math.max(a.l-b.r,0,b.l-a.r),Math.max(a.t-b.b,0,b.t-a.b))); } return best; },
  move_towards_point:function(x,y,s){ this.direction=$f.point_direction(this.x,this.y,x,y); this.speed=s; },
