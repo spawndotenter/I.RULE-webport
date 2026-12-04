@@ -162,6 +162,25 @@ $f.window_get_height=function(){ return 720; };
   };
 })();
 
+// ===== port fix: off-screen tiles softlocking the final flag =====
+// o_hardy / o_squirt park sorbet / iceberg(safe) / poop tiles just past the right edge (x > room_width). Some of them hold an enemy and
+// some count towards evil_tiles() (golden poop never breaks by itself), and the player can't reach any of them. On the final flag,
+// once every other hostile enemy is dead, break ALL off-screen tiles in one go so each releases its enemy (the win check then waits for those).
+(function(){
+  var oi=ASSET.o_tile, orig=EV[oi]['Step_0'];
+  EV[oi]['Step_0']=function(){
+    orig.call(this);
+    var s=this;
+    if(s.dead||s.x<$B.room_width) return;
+    var c=$oi(15);
+    if(!c||c.totalwaves!==$G.maxwaves||c.level_finished||$G.gameover) return;
+    if($F.charmed_enemies.call(s,-1,0)>0) return;
+    var all=$with(s,oi);
+    for(var k=0;k<all.length;k++){ var t=all[k]; if(!t.dead&&t.x>=$B.room_width) $F.hit_tile.call(t,2000,-1); }
+  };
+  evCache2.length=0;
+})();
+
 // ===== port addition: "Keybinds" settings category (above Audio) =====
 var KB_DEFS=[ // id, label, default key code, description
  ["active","Active item",69,null],["shovel","Shovel",81,null],["speedup","Speed up",32,null],
